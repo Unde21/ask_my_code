@@ -1,0 +1,7 @@
+[project]
+name = "ask-my-code"
+version = "0.1.0"
+description = "Ask questions about my 42 projects, answered from the source code."
+readme = "README.md"
+requires-python = ">=3.13"
+dependencies = []
