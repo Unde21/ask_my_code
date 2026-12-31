@@ -1,11 +1,11 @@
 """Split C source files into overlapping chunks of lines."""
 
 from pathlib import Path
-from srcs.utils.display import (print_error, print_warning)
+from srcs.utils.display import print_warning
 from srcs.utils.load import load_file
 import sys
 
-FILE_EXTENSIONS = [".h", ".c"]
+FILE_EXTENSIONS = [".h", ".c", ".cpp"]
 
 
 def chunk_file(lines: list[str], path: Path, size: int = 30,
@@ -28,8 +28,11 @@ def chunk_file(lines: list[str], path: Path, size: int = 30,
 
     if overlap >= size:
         raise ValueError(f"overlap({overlap}), must be < size({size}).")
+    first = 0
+    if lines and lines[0].startswith("/* ****"):
+        first = 11
     chunk = []
-    for start in range(0, len(lines), size - overlap):
+    for start in range(first, len(lines), size - overlap):
         end = min(start + size, len(lines))
         chunk.append({
             "text": "".join(lines[start:end]),
@@ -42,11 +45,12 @@ def chunk_file(lines: list[str], path: Path, size: int = 30,
     return chunk
 
 
-def chunk_project(path: Path) -> list[dict]:
+def chunk_project(path: Path, ignore: list[str]) -> list[dict]:
     """Chunk every C source file found in path.
 
     Args:
         path: Project directory, searched recursively, or a single file.
+        ignore: Names of the directories to skip, at any depth.
 
     Returns:
         The chunks of all the files, in one flat list.
@@ -62,11 +66,13 @@ def chunk_project(path: Path) -> list[dict]:
 
     for child in files:
         if child.is_file() and child.suffix.lower() in FILE_EXTENSIONS:
-            lines = load_file(child)
-            chunk = chunk_file(lines, child)
-            all_chunk.extend(chunk)
+            rel_parts = child.relative_to(path).parts
+            if not any(part in ignore for part in rel_parts):
+                lines = load_file(child)
+                chunk = chunk_file(lines, child)
+                all_chunk.extend(chunk)
     if len(all_chunk) == 0:
         print_warning(f"no file found in '{path}' with extension "
-                      f"({''.join(FILE_EXTENSIONS)}).")
+                      f"({', '.join(FILE_EXTENSIONS)}).")
         sys.exit(1)
     return all_chunk

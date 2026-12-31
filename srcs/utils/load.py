@@ -11,8 +11,6 @@ def load_file(path: Path) -> list[str]:
     Exits with status 1 if the file cannot be read.
     """
 
-    # path = Path(filepath)
-
     try:
         with open(path, "r") as f:
             line = f.readline()
